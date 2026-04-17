@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Электрондук журнал - QR код менен келүү</title>
+    <title>Электрондук журнал - GPS менен келүү</title>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -21,9 +21,10 @@
         .instruction li { margin: 8px 0; }
         .log-section { padding: 20px 30px 30px; }
         .log-header { display: flex; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
-        .clear-btn, .export-btn { padding: 10px 20px; border: none; border-radius: 30px; cursor: pointer; font-weight: bold; }
+        .clear-btn, .export-btn, .location-btn { padding: 10px 20px; border: none; border-radius: 30px; cursor: pointer; font-weight: bold; }
         .clear-btn { background: #e74c3c; color: white; }
         .export-btn { background: #27ae60; color: white; }
+        .location-btn { background: #3498db; color: white; }
         .log-table { background: white; border-radius: 20px; overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
@@ -35,8 +36,10 @@
         .message { margin-top: 20px; padding: 12px; border-radius: 10px; display: none; }
         .success { background: #d4edda; color: #155724; }
         .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
         .mode-switch { position: fixed; bottom: 20px; right: 20px; background: white; padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: bold; }
         .print-btn { background: #3498db; color: white; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; margin-left: 10px; }
+        .location-info { background: #e8f4fd; padding: 15px; border-radius: 16px; margin: 15px 30px; font-size: 14px; }
         @media (max-width: 768px) { .stats { flex-direction: column; } }
     </style>
 </head>
@@ -45,14 +48,19 @@
 <div id="teacherView" class="teacher-view">
     <div class="header">
         <h1>📚 Электрондук журнал</h1>
-        <p>Студенттер QR кодду сканерлеп, өздөрүнүн аты-жөнүн жазышат</p>
-        <p style="font-size: 14px; margin-top: 8px;">⚠️ Бул баракчаны жаппай коюңуз! Ар бир жаңы келүү ушул жерде көрүнөт</p>
+        <p>📍 GPS менен келүү - Мектептин ичинде гана катталат</p>
     </div>
+    
+    <div class="location-info" id="locationInfo">
+        ⚙️ Мектептин координаты коюла элек. "Мектептин ордун белгилөө" баскычын басыңыз.
+    </div>
+    
     <div class="stats">
         <div class="stat-card"><div class="stat-number" id="totalCount">0</div><div class="stat-label">Бардык келгендер</div></div>
         <div class="stat-card"><div class="stat-number" id="todayCount">0</div><div class="stat-label">Бүгүнкү келүү</div></div>
         <div class="stat-card"><div class="stat-number" id="lastCheckin">-</div><div class="stat-label">Акыркы келүү</div></div>
     </div>
+    
     <div class="qr-section">
         <div class="qr-box">
             <h3>🎯 Эшикке илиңиз</h3>
@@ -62,26 +70,28 @@
         <div class="instruction">
             <h3>📖 Кантип колдонуу керек?</h3>
             <ul>
+                <li>📍 Биринчи "Мектептин ордун белгилөө" баскычын басыңыз</li>
                 <li>✅ QR кодду басып чыгарып, эшикке илиңиз</li>
-                <li>✅ Студент сканерлеп, аты-жөнүн жазат</li>
-                <li>✅ Маалымат ушул баракчага келет</li>
-                <li>✅ Бул баракчаны браузерде ачык койсоңуз жетиштүү</li>
-                <li>✅ Интернеттин кереги жок (бир жолу ачылгандан кийин)</li>
+                <li>📱 Студент сканерлегенде, анын орду текшерилет</li>
+                <li>🏫 Мектептин ичинде гана катталат</li>
+                <li>📋 Келүүлөр автоматтык түрдө журналга түшөт</li>
             </ul>
         </div>
     </div>
+    
     <div class="log-section">
         <div class="log-header">
             <h2>📋 Келүү журналы</h2>
             <div>
+                <button class="location-btn" onclick="setSchoolLocation()">📍 Мектептин ордун белгилөө</button>
                 <button class="export-btn" onclick="exportToExcel()">📊 Excelге чыгаруу</button>
                 <button class="clear-btn" onclick="clearAllCheckins()">🗑 Тазалоо</button>
             </div>
         </div>
         <div class="log-table">
             <table>
-                <thead><tr><th>№</th><th>Студенттин аты-жөнү</th><th>Келген убактысы</th></tr></thead>
-                <tbody id="logBody"><tr><td colspan="3" style="text-align:center; padding:40px;">📭 Азырынча келүү жок</td></tr></tbody>
+                <thead><tr><th>№</th><th>Студент</th><th>Келген убактысы</th><th>Орду</th></tr></thead>
+                <tbody id="logBody"><tr><td colspan="4" style="text-align:center; padding:40px;">📭 Азырынча келүү жок</td></tr></tbody>
             </table>
         </div>
     </div>
@@ -89,7 +99,9 @@
 
 <div id="studentView" class="student-view">
     <h2>🎓 Сабакка катталуу</h2>
-    <p>Сураныч, аты-жөнүңүздү жазыңыз</p>
+    <div id="locationStatus" style="margin-bottom: 15px; padding: 10px; border-radius: 10px; background: #f0f4ff;">
+        🔍 Ордуңуз текшерилүүдө...
+    </div>
     <input type="text" id="studentFirstName" placeholder="Атыңыз">
     <input type="text" id="studentLastName" placeholder="Фамилияңыз">
     <button onclick="submitCheckin()">✅ Сабакка келдим</button>
@@ -100,15 +112,72 @@
 
 <script>
     let checkinsList = [];
+    let schoolLocation = null;
     
+    // Мектептин координатын жүктөө
+    function loadSchoolLocation() {
+        const saved = localStorage.getItem("school_location");
+        if(saved) {
+            schoolLocation = JSON.parse(saved);
+            document.getElementById("locationInfo").innerHTML = `📍 Мектеп координаты: ${schoolLocation.lat.toFixed(6)}, ${schoolLocation.lng.toFixed(6)}<br>🏫 Радиус: 100 метр (мектептин ичинде гана катталат)`;
+        } else {
+            document.getElementById("locationInfo").innerHTML = '⚠️ Мектептин орду белгилене элек. "Мектептин ордун белгилөө" баскычын басыңыз.';
+        }
+    }
+    
+    // Мектептин ордун белгилөө (учурдагы ордуңузду мектеп катары коюңуз)
+    function setSchoolLocation() {
+        if(navigator.geolocation) {
+            document.getElementById("locationInfo").innerHTML = "📍 Учурдагы ордуңуз алынууда...";
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    schoolLocation = {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude,
+                        radius: 100 // 100 метр радиус
+                    };
+                    localStorage.setItem("school_location", JSON.stringify(schoolLocation));
+                    loadSchoolLocation();
+                    alert("✅ Мектептин орду белгиленди!\nСтуденттер ушул жердин 100 метринин ичинде гана каттала алат.");
+                },
+                (error) => {
+                    alert("❌ Ордуңузду аныктоо мүмкүн болбоду. GPS күйгүзүңүз.");
+                }
+            );
+        } else {
+            alert("❌ Бул браузер GPS колдобойт.");
+        }
+    }
+    
+    // Студенттин мектептин ичинде экенин текшерүү
+    function isWithinSchool(studentLat, studentLng) {
+        if(!schoolLocation) return false;
+        
+        const R = 6371000; // Жердин радиусу (метр)
+        const lat1 = schoolLocation.lat * Math.PI / 180;
+        const lat2 = studentLat * Math.PI / 180;
+        const deltaLat = (studentLat - schoolLocation.lat) * Math.PI / 180;
+        const deltaLng = (studentLng - schoolLocation.lng) * Math.PI / 180;
+        
+        const a = Math.sin(deltaLat/2) * Math.sin(deltaLat/2) +
+                  Math.cos(lat1) * Math.cos(lat2) *
+                  Math.sin(deltaLng/2) * Math.sin(deltaLng/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const distance = R * c;
+        
+        return distance <= schoolLocation.radius;
+    }
+    
+    // Маалыматтарды жүктөө
     function loadData() {
-        const saved = localStorage.getItem("qr_checkin_list");
+        const saved = localStorage.getItem("qr_checkin_list_gps");
         checkinsList = saved ? JSON.parse(saved) : [];
         updateUI();
+        loadSchoolLocation();
     }
     
     function saveData() {
-        localStorage.setItem("qr_checkin_list", JSON.stringify(checkinsList));
+        localStorage.setItem("qr_checkin_list_gps", JSON.stringify(checkinsList));
     }
     
     function isToday(timestamp) {
@@ -128,7 +197,7 @@
         
         const tbody = document.getElementById("logBody");
         if(checkinsList.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:40px;">📭 Азырынча келүү жок</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:40px;">📭 Азырынча келүү жок</td></tr>';
             return;
         }
         
@@ -138,6 +207,7 @@
                         <td>${index + 1}</td>
                         <td><strong>${escapeHtml(item.fullName)}</strong></td>
                         <td class="checkin-time">🕐 ${item.time}</td>
+                        <td>📍 ${item.location || "Мектеп ичинде"}</td>
                      </tr>`;
         });
         tbody.innerHTML = html;
@@ -145,36 +215,68 @@
     
     function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
     
-    function addCheckin(firstName, lastName) {
-        if(!firstName.trim() || !lastName.trim()) {
-            return { success: false, message: "Аты-жөнүңүздү толук жазыңыз!" };
-        }
-        const fullName = `${firstName.trim()} ${lastName.trim()}`;
-        const now = new Date();
-        const timeString = now.toLocaleString("ky-KG", { hour12: false });
-        checkinsList.unshift({
-            fullName: fullName,
-            time: timeString,
-            timestamp: now.getTime()
+    // GPS менен келүү кошуу
+    function addCheckinWithLocation(firstName, lastName) {
+        return new Promise((resolve) => {
+            if(!firstName.trim() || !lastName.trim()) {
+                resolve({ success: false, message: "Аты-жөнүңүздү толук жазыңыз!" });
+                return;
+            }
+            
+            if(!schoolLocation) {
+                resolve({ success: false, message: "Мектептин орду белгилене элек. Мугалимге кайрылыңыз!" });
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    if(isWithinSchool(lat, lng)) {
+                        const fullName = `${firstName.trim()} ${lastName.trim()}`;
+                        const now = new Date();
+                        const timeString = now.toLocaleString("ky-KG", { hour12: false });
+                        checkinsList.unshift({
+                            fullName: fullName,
+                            time: timeString,
+                            timestamp: now.getTime(),
+                            location: `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+                        });
+                        saveData();
+                        updateUI();
+                        resolve({ success: true, message: `${fullName}, сабакка кошулдуңуз! ✅ (Мектеп ичинде)` });
+                    } else {
+                        resolve({ success: false, message: "❌ Сиз мектептин аймагында эмессиз! Мектепке келип, кайра сканерлеңиз." });
+                    }
+                },
+                (error) => {
+                    resolve({ success: false, message: "❌ Ордуңузду аныктоо мүмкүн болбоду. GPS күйгүзүп, кайра аракет кылыңыз." });
+                }
+            );
         });
-        saveData();
-        updateUI();
-        return { success: true, message: `${fullName}, сабакка кошулдуңуз! ✅` };
     }
     
-    function submitCheckin() {
+    async function submitCheckin() {
         const firstName = document.getElementById("studentFirstName").value;
         const lastName = document.getElementById("studentLastName").value;
-        const result = addCheckin(firstName, lastName);
         const msgDiv = document.getElementById("message");
+        
         msgDiv.style.display = "block";
+        msgDiv.className = "message warning";
+        msgDiv.innerHTML = "⏳ Ордуңуз текшерилүүдө...";
+        
+        const result = await addCheckinWithLocation(firstName, lastName);
+        
         msgDiv.className = result.success ? "message success" : "message error";
         msgDiv.innerHTML = result.success ? "✅ " + result.message : "❌ " + result.message;
+        
         if(result.success) {
             document.getElementById("studentFirstName").value = "";
             document.getElementById("studentLastName").value = "";
         }
-        setTimeout(() => msgDiv.style.display = "none", 3000);
+        
+        setTimeout(() => msgDiv.style.display = "none", 4000);
     }
     
     function clearAllCheckins() {
@@ -188,10 +290,9 @@
     
     function exportToExcel() {
         if(checkinsList.length === 0) { alert("Келүү журналы бош!"); return; }
-        let csv = "№,Студенттин аты-жөнү,Келген убактысы,Күнү\n";
+        let csv = "№,Студенттин аты-жөнү,Келген убактысы,Орду\n";
         checkinsList.forEach((item, index) => {
-            const date = new Date(item.timestamp).toLocaleDateString("ky-KG");
-            csv += `${index + 1},"${item.fullName}","${item.time}","${date}"\n`;
+            csv += `${index + 1},"${item.fullName}","${item.time}","${item.location || "Мектеп ичинде"}"\n`;
         });
         const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
         const link = document.createElement("a");
@@ -210,7 +311,7 @@
     function printQR() {
         const qrHtml = document.getElementById("qrCodeContainer").innerHTML;
         const w = window.open('', '_blank');
-        w.document.write(`<html><head><title>QR код</title><style>body{text-align:center;padding:50px;}</style></head><body><h2>🎓 Сабакка катталуу QR коду</h2><div>${qrHtml}</div><p>Сканерлеп, аты-жөнүңүздү жазыңыз</p></body></html>`);
+        w.document.write(`<html><head><title>QR код</title><style>body{text-align:center;padding:50px;}</style></head><body><h2>🎓 Сабакка катталуу QR коду</h2><div>${qrHtml}</div><p>Сканерлеп, аты-жөнүңүздү жазыңыз</p><p>📍 Бул QR код мектептин ичинде гана иштейт</p></body></html>`);
         w.print();
     }
     
@@ -222,6 +323,29 @@
     function switchToStudentMode() {
         document.getElementById("teacherView").style.display = "none";
         document.getElementById("studentView").style.display = "block";
+        document.getElementById("message").style.display = "none";
+        
+        // Студенттик режимде GPS текшерүү статусу
+        if(navigator.geolocation) {
+            document.getElementById("locationStatus").innerHTML = "🔍 Ордуңуз текшерилүүдө...";
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    if(schoolLocation) {
+                        const inside = isWithinSchool(pos.coords.latitude, pos.coords.longitude);
+                        if(inside) {
+                            document.getElementById("locationStatus").innerHTML = "✅ Сиз мектептин аймагындасыз. Каттала аласыз!";
+                            document.getElementById("locationStatus").style.background = "#d4edda";
+                        } else {
+                            document.getElementById("locationStatus").innerHTML = "❌ Сиз мектептин аймагында эмессиз. Катталуу мүмкүн эмес!";
+                            document.getElementById("locationStatus").style.background = "#f8d7da";
+                        }
+                    }
+                },
+                () => {
+                    document.getElementById("locationStatus").innerHTML = "⚠️ Ордуңузду аныктоо мүмкүн эмес. GPS күйгүзүңүз.";
+                }
+            );
+        }
     }
     
     function checkMode() {
@@ -238,6 +362,7 @@
     window.switchToTeacherMode = switchToTeacherMode;
     window.exportToExcel = exportToExcel;
     window.printQR = printQR;
+    window.setSchoolLocation = setSchoolLocation;
 </script>
 </body>
 </html>

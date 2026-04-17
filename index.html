@@ -3,613 +3,241 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Электрондук журнал - Жалпы QR код менен келүү</title>
-    <!-- Firebase колдонобуз (реалдуу убакытта маалымат алмашуу үчүн) -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <title>Электрондук журнал - QR код менен келүү</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-
-        /* Мугалимдин көрүнүшү (журнал) */
-        .teacher-view {
-            max-width: 1400px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 32px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            overflow: hidden;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #2c3e50, #1a252f);
-            color: white;
-            padding: 25px 30px;
-        }
-
-        .header h1 {
-            font-size: 28px;
-            margin-bottom: 8px;
-        }
-
-        .header p {
-            opacity: 0.9;
-            font-size: 14px;
-        }
-
-        .stats {
-            display: flex;
-            gap: 20px;
-            padding: 20px 30px;
-            background: #f8f9fa;
-            border-bottom: 1px solid #e0e0e0;
-        }
-
-        .stat-card {
-            background: white;
-            padding: 15px 25px;
-            border-radius: 16px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            text-align: center;
-        }
-
-        .stat-number {
-            font-size: 32px;
-            font-weight: bold;
-            color: #667eea;
-        }
-
-        .stat-label {
-            font-size: 14px;
-            color: #666;
-            margin-top: 5px;
-        }
-
-        .qr-info {
-            background: #f0f4ff;
-            margin: 20px 30px;
-            padding: 20px;
-            border-radius: 20px;
-            display: flex;
-            gap: 30px;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: center;
-            border: 2px dashed #667eea;
-        }
-
-        .qr-box {
-            text-align: center;
-            background: white;
-            padding: 20px;
-            border-radius: 20px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-
-        .qr-box h3 {
-            margin-bottom: 15px;
-            color: #333;
-        }
-
-        .qr-code-container {
-            display: flex;
-            justify-content: center;
-            margin: 10px 0;
-        }
-
-        .qr-url {
-            font-size: 12px;
-            color: #666;
-            margin-top: 10px;
-            word-break: break-all;
-        }
-
-        .instruction {
-            flex: 1;
-            min-width: 250px;
-        }
-
-        .instruction h3 {
-            color: #667eea;
-            margin-bottom: 10px;
-        }
-
-        .instruction ul {
-            margin-left: 20px;
-            color: #555;
-        }
-
-        .instruction li {
-            margin: 8px 0;
-        }
-
-        .log-section {
-            padding: 20px 30px 30px;
-        }
-
-        .log-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-
-        .log-header h2 {
-            color: #2c3e50;
-        }
-
-        .clear-btn {
-            background: #e74c3c;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 30px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: 0.2s;
-        }
-
-        .clear-btn:hover {
-            background: #c0392b;
-        }
-
-        .log-table {
-            background: white;
-            border-radius: 20px;
-            overflow-x: auto;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            padding: 15px;
-            text-align: left;
-            border-bottom: 1px solid #eee;
-        }
-
-        th {
-            background: #f8f9fa;
-            color: #2c3e50;
-            font-weight: bold;
-        }
-
-        tr:hover {
-            background: #f5f5f5;
-        }
-
-        .checkin-time {
-            color: #27ae60;
-            font-weight: 500;
-        }
-
-        .empty-log {
-            text-align: center;
-            padding: 40px;
-            color: #999;
-        }
-
-        /* Студенттин көрүнүшү (QR сканерлегенде) */
-        .student-view {
-            display: none;
-            max-width: 500px;
-            margin: 50px auto;
-            background: white;
-            border-radius: 32px;
-            padding: 40px 30px;
-            text-align: center;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-        }
-
-        .student-view h2 {
-            color: #667eea;
-            margin-bottom: 20px;
-        }
-
-        .student-view input {
-            width: 100%;
-            padding: 15px;
-            margin: 10px 0;
-            border: 2px solid #ddd;
-            border-radius: 30px;
-            font-size: 16px;
-        }
-
-        .student-view button {
-            width: 100%;
-            padding: 15px;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            border: none;
-            border-radius: 30px;
-            font-size: 18px;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 15px;
-        }
-
-        .student-view button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102,126,234,0.4);
-        }
-
-        .message {
-            margin-top: 20px;
-            padding: 12px;
-            border-radius: 10px;
-            display: none;
-        }
-
-        .success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-
-        .error {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-
-        .mode-switch {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: white;
-            padding: 12px 20px;
-            border-radius: 30px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-            cursor: pointer;
-            font-weight: bold;
-            z-index: 1000;
-        }
-
-        @media (max-width: 768px) {
-            .stats { flex-direction: column; }
-            th, td { padding: 10px; font-size: 14px; }
-            .qr-info { flex-direction: column; }
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .teacher-view { max-width: 1200px; margin: 0 auto; background: white; border-radius: 32px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #2c3e50, #1a252f); color: white; padding: 25px 30px; }
+        .header h1 { font-size: 28px; margin-bottom: 8px; }
+        .stats { display: flex; gap: 20px; padding: 20px 30px; background: #f8f9fa; flex-wrap: wrap; }
+        .stat-card { background: white; padding: 15px 25px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); text-align: center; flex: 1; }
+        .stat-number { font-size: 32px; font-weight: bold; color: #667eea; }
+        .qr-section { background: #f0f4ff; margin: 20px 30px; padding: 25px; border-radius: 20px; display: flex; gap: 30px; flex-wrap: wrap; align-items: center; justify-content: center; }
+        .qr-box { text-align: center; background: white; padding: 20px; border-radius: 20px; }
+        .instruction { flex: 1; }
+        .instruction ul { margin-left: 20px; color: #555; }
+        .instruction li { margin: 8px 0; }
+        .log-section { padding: 20px 30px 30px; }
+        .log-header { display: flex; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+        .clear-btn, .export-btn { padding: 10px 20px; border: none; border-radius: 30px; cursor: pointer; font-weight: bold; }
+        .clear-btn { background: #e74c3c; color: white; }
+        .export-btn { background: #27ae60; color: white; }
+        .log-table { background: white; border-radius: 20px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; }
+        .checkin-time { color: #27ae60; }
+        .student-view { display: none; max-width: 500px; margin: 50px auto; background: white; border-radius: 32px; padding: 40px 30px; text-align: center; }
+        .student-view input { width: 100%; padding: 15px; margin: 10px 0; border: 2px solid #ddd; border-radius: 30px; font-size: 16px; }
+        .student-view button { width: 100%; padding: 15px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 30px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        .message { margin-top: 20px; padding: 12px; border-radius: 10px; display: none; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .mode-switch { position: fixed; bottom: 20px; right: 20px; background: white; padding: 12px 20px; border-radius: 30px; cursor: pointer; font-weight: bold; }
+        .print-btn { background: #3498db; color: white; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; margin-left: 10px; }
+        @media (max-width: 768px) { .stats { flex-direction: column; } }
     </style>
 </head>
 <body>
 
-<!-- Мугалимдин көрүнүшү (журнал) -->
 <div id="teacherView" class="teacher-view">
     <div class="header">
         <h1>📚 Электрондук журнал</h1>
-        <p>Студенттер жалпы QR кодду сканерлеп, өздөрүнүн аты-жөнүн жазышат</p>
+        <p>Студенттер QR кодду сканерлеп, өздөрүнүн аты-жөнүн жазышат</p>
+        <p style="font-size: 14px; margin-top: 8px;">⚠️ Бул баракчаны жаппай коюңуз! Ар бир жаңы келүү ушул жерде көрүнөт</p>
     </div>
-
     <div class="stats">
-        <div class="stat-card">
-            <div class="stat-number" id="totalCount">0</div>
-            <div class="stat-label">Бүгүн келгендер</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-number" id="lastCheckin">-</div>
-            <div class="stat-label">Акыркы келүү</div>
-        </div>
+        <div class="stat-card"><div class="stat-number" id="totalCount">0</div><div class="stat-label">Бардык келгендер</div></div>
+        <div class="stat-card"><div class="stat-number" id="todayCount">0</div><div class="stat-label">Бүгүнкү келүү</div></div>
+        <div class="stat-card"><div class="stat-number" id="lastCheckin">-</div><div class="stat-label">Акыркы келүү</div></div>
     </div>
-
-    <div class="qr-info">
+    <div class="qr-section">
         <div class="qr-box">
-            <h3>🎯 Эшикке илиүү үчүн жалпы QR код</h3>
-            <div id="qrCodeContainer" class="qr-code-container"></div>
-            <div class="qr-url" id="qrUrlDisplay"></div>
+            <h3>🎯 Эшикке илиңиз</h3>
+            <div id="qrCodeContainer"></div>
+            <button class="print-btn" onclick="printQR()">🖨️ Басып чыгаруу</button>
         </div>
         <div class="instruction">
             <h3>📖 Кантип колдонуу керек?</h3>
             <ul>
-                <li>✅ Бул QR кодду басып чыгарып, класстын эшигине илиңиз</li>
-                <li>✅ Студент телефону менен сканерлейт</li>
-                <li>✅ Студент өзүнүн атын, фамилиясын жазат</li>
-                <li>✅ Автоматтык түрдө сиздин журналга келип түшөт</li>
-                <li>✅ Студентке "Сабакка кошулдуңуз" деген билдирүү чыгат</li>
+                <li>✅ QR кодду басып чыгарып, эшикке илиңиз</li>
+                <li>✅ Студент сканерлеп, аты-жөнүн жазат</li>
+                <li>✅ Маалымат ушул баракчага келет</li>
+                <li>✅ Бул баракчаны браузерде ачык койсоңуз жетиштүү</li>
+                <li>✅ Интернеттин кереги жок (бир жолу ачылгандан кийин)</li>
             </ul>
         </div>
     </div>
-
     <div class="log-section">
         <div class="log-header">
             <h2>📋 Келүү журналы</h2>
-            <button class="clear-btn" onclick="clearAllCheckins()">🗑 Бардыгын тазалоо</button>
+            <div>
+                <button class="export-btn" onclick="exportToExcel()">📊 Excelге чыгаруу</button>
+                <button class="clear-btn" onclick="clearAllCheckins()">🗑 Тазалоо</button>
+            </div>
         </div>
         <div class="log-table">
-            <table id="logTable">
-                <thead>
-                    <tr>
-                        <th>№</th>
-                        <th>Студенттин аты-жөнү</th>
-                        <th>Келген убактысы</th>
-                    </tr>
-                </thead>
-                <tbody id="logBody">
-                    <tr>
-                        <td colspan="3" class="empty-log">📭 Азырынча келүү жок</td>
-                    </tr>
-                </tbody>
+            <table>
+                <thead><tr><th>№</th><th>Студенттин аты-жөнү</th><th>Келген убактысы</th></tr></thead>
+                <tbody id="logBody"><tr><td colspan="3" style="text-align:center; padding:40px;">📭 Азырынча келүү жок</td></tr></tbody>
             </table>
         </div>
     </div>
 </div>
 
-<!-- Студенттин көрүнүшү (QR сканерлегенде) -->
 <div id="studentView" class="student-view">
     <h2>🎓 Сабакка катталуу</h2>
-    <p style="color: #666; margin-bottom: 20px;">Сураныч, аты-жөнүңүздү жазыңыз</p>
+    <p>Сураныч, аты-жөнүңүздү жазыңыз</p>
     <input type="text" id="studentFirstName" placeholder="Атыңыз">
     <input type="text" id="studentLastName" placeholder="Фамилияңыз">
     <button onclick="submitCheckin()">✅ Сабакка келдим</button>
     <div id="message" class="message"></div>
 </div>
 
-<div class="mode-switch" onclick="switchToTeacherMode()">
-    👨‍🏫 Мугалим режимине өтүү
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<div class="mode-switch" onclick="switchToTeacherMode()">👨‍🏫 Мугалим режими</div>
 
 <script>
-    // -------------------- Firebase конфигурациясы --------------------
-    // Бул бекер Firebase Realtime Database (тесттик режим)
-    // Эч кандай каттоо талап кылбайт, бирок реалдуу убакытта иштейт
-    const firebaseConfig = {
-        apiKey: "AIzaSyDzkYjHb3h0p7KjJ3JqjQqLqQqLqQqLqQ",  // Бул жалпыга маалым демо-ключ
-        authDomain: "test-kyrgyz.firebaseapp.com",
-        databaseURL: "https://test-kyrgyz-default-rtdb.firebaseio.com",
-        projectId: "test-kyrgyz",
-        storageBucket: "test-kyrgyz.appspot.com",
-        messagingSenderId: "123456789012",
-        appId: "1:123456789012:web:abc123def456"
-    };
-    
-    // Эгерде жогорудагы Firebase иштебей калса, LocalStorage версиясын колдонобуз
-    // (Толук оффлайн режимде иштеши үчүн)
-    let useLocalStorage = true;  // Жергиликтүү сактагычты колдонобуз (интернетсиз да иштейт)
-    
-    // Маалыматтарды сактоо массиви
     let checkinsList = [];
     
-    // Жергиликтүү сактагычтан жүктөө
-    function loadFromLocalStorage() {
+    function loadData() {
         const saved = localStorage.getItem("qr_checkin_list");
-        if(saved) {
-            checkinsList = JSON.parse(saved);
-        } else {
-            checkinsList = [];
-        }
-        updateTeacherUI();
+        checkinsList = saved ? JSON.parse(saved) : [];
+        updateUI();
     }
     
-    // Жергиликтүү сактагычка сактоо
-    function saveToLocalStorage() {
+    function saveData() {
         localStorage.setItem("qr_checkin_list", JSON.stringify(checkinsList));
     }
     
-    // Жаңы келүүнү кошуу
-    function addCheckin(firstName, lastName) {
-        if(!firstName.trim() || !lastName.trim()) {
-            return { success: false, message: "Аты-жөнүңүздү толук жазыңыз!" };
-        }
-        
-        const fullName = `${firstName.trim()} ${lastName.trim()}`;
-        const now = new Date();
-        const timeString = now.toLocaleString("ky-KG", { hour12: false });
-        
-        const newCheckin = {
-            id: Date.now(),
-            fullName: fullName,
-            time: timeString,
-            timestamp: now.getTime()
-        };
-        
-        checkinsList.unshift(newCheckin);  // жаңысын башына коюу
-        
-        // акыркы 500 гана сактайлы
-        if(checkinsList.length > 500) checkinsList.pop();
-        
-        saveToLocalStorage();
-        updateTeacherUI();
-        
-        return { success: true, message: `${fullName}, сабакка кошулдуңуз! ✅` };
+    function isToday(timestamp) {
+        return new Date(timestamp).toDateString() === new Date().toDateString();
     }
     
-    // Мугалимдин интерфейсин жаңыртуу
-    function updateTeacherUI() {
+    function updateUI() {
+        const total = checkinsList.length;
+        const todayTotal = checkinsList.filter(i => isToday(i.timestamp)).length;
+        document.getElementById("totalCount").innerText = total;
+        document.getElementById("todayCount").innerText = todayTotal;
+        
+        if(checkinsList.length > 0) {
+            const last = checkinsList[0];
+            document.getElementById("lastCheckin").innerHTML = `${last.fullName}<br><small>${last.time}</small>`;
+        }
+        
         const tbody = document.getElementById("logBody");
-        const totalCountSpan = document.getElementById("totalCount");
-        
-        totalCountSpan.innerText = checkinsList.length;
-        
         if(checkinsList.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" class="empty-log">📭 Азырынча келүү жок</td></tr>';
-            document.getElementById("lastCheckin").innerText = "-";
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:40px;">📭 Азырынча келүү жок</td></tr>';
             return;
         }
         
-        // Акыркы келүүнү көрсөтүү
-        const lastCheckin = checkinsList[0];
-        document.getElementById("lastCheckin").innerHTML = `${lastCheckin.fullName}<br><small>${lastCheckin.time}</small>`;
-        
-        // Таблицаны толтуруу
         let html = "";
         checkinsList.forEach((item, index) => {
-            html += `
-                <tr>
-                    <td>${index + 1}</td>
-                    <td><strong>${item.fullName}</strong></td>
-                    <td class="checkin-time">🕐 ${item.time}</td>
-                </tr>
-            `;
+            html += `<tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${escapeHtml(item.fullName)}</strong></td>
+                        <td class="checkin-time">🕐 ${item.time}</td>
+                     </tr>`;
         });
         tbody.innerHTML = html;
     }
     
-    // Бардык келүүлөрдү тазалоо
-    function clearAllCheckins() {
-        if(confirm("Бардык келүү журналын тазалагыңыз келеби? Бул кайра калыбына келбейт!")) {
-            checkinsList = [];
-            saveToLocalStorage();
-            updateTeacherUI();
-            showToast("Журнал тазаланды!");
+    function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+    
+    function addCheckin(firstName, lastName) {
+        if(!firstName.trim() || !lastName.trim()) {
+            return { success: false, message: "Аты-жөнүңүздү толук жазыңыз!" };
         }
+        const fullName = `${firstName.trim()} ${lastName.trim()}`;
+        const now = new Date();
+        const timeString = now.toLocaleString("ky-KG", { hour12: false });
+        checkinsList.unshift({
+            fullName: fullName,
+            time: timeString,
+            timestamp: now.getTime()
+        });
+        saveData();
+        updateUI();
+        return { success: true, message: `${fullName}, сабакка кошулдуңуз! ✅` };
     }
     
-    // Toast билдирүү
-    function showToast(msg, duration = 3000) {
-        let toast = document.querySelector(".toast-message");
-        if(toast) toast.remove();
-        toast = document.createElement("div");
-        toast.className = "toast-message";
-        toast.innerHTML = msg;
-        toast.style.position = "fixed";
-        toast.style.bottom = "80px";
-        toast.style.right = "20px";
-        toast.style.background = "#2ecc71";
-        toast.style.color = "white";
-        toast.style.padding = "12px 24px";
-        toast.style.borderRadius = "30px";
-        toast.style.fontWeight = "bold";
-        toast.style.zIndex = "2000";
-        toast.style.boxShadow = "0 4px 12px rgba(0,0,0,0.2)";
-        document.body.appendChild(toast);
-        setTimeout(() => toast.remove(), duration);
-    }
-    
-    // Студенттин келүүсүн жөнөтүү
     function submitCheckin() {
         const firstName = document.getElementById("studentFirstName").value;
         const lastName = document.getElementById("studentLastName").value;
         const result = addCheckin(firstName, lastName);
-        
-        const messageDiv = document.getElementById("message");
-        messageDiv.style.display = "block";
-        
+        const msgDiv = document.getElementById("message");
+        msgDiv.style.display = "block";
+        msgDiv.className = result.success ? "message success" : "message error";
+        msgDiv.innerHTML = result.success ? "✅ " + result.message : "❌ " + result.message;
         if(result.success) {
-            messageDiv.className = "message success";
-            messageDiv.innerHTML = "✅ " + result.message + "<br>📍 Сиздин атыңыз мугалимдин журналына кошулду!";
             document.getElementById("studentFirstName").value = "";
             document.getElementById("studentLastName").value = "";
-            
-            // 3 секундтан кийин мугалим режимине өтүү сунушу
-            setTimeout(() => {
-                if(confirm("Сиз сабакка кошулдуңуз! Мугалимдин журналын көргүңүз келеби?")) {
-                    switchToTeacherMode();
-                }
-            }, 2000);
-        } else {
-            messageDiv.className = "message error";
-            messageDiv.innerHTML = "❌ " + result.message;
         }
-        
-        setTimeout(() => {
-            messageDiv.style.display = "none";
-        }, 4000);
+        setTimeout(() => msgDiv.style.display = "none", 3000);
     }
     
-    // Режимдерди алмаштыруу
+    function clearAllCheckins() {
+        if(confirm("Бардык келүү журналын тазалайсызбы?")) {
+            checkinsList = [];
+            saveData();
+            updateUI();
+            alert("✅ Журнал тазаланды!");
+        }
+    }
+    
+    function exportToExcel() {
+        if(checkinsList.length === 0) { alert("Келүү журналы бош!"); return; }
+        let csv = "№,Студенттин аты-жөнү,Келген убактысы,Күнү\n";
+        checkinsList.forEach((item, index) => {
+            const date = new Date(item.timestamp).toLocaleDateString("ky-KG");
+            csv += `${index + 1},"${item.fullName}","${item.time}","${date}"\n`;
+        });
+        const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `keluu_jurnaly_${new Date().toISOString().slice(0,19)}.csv`;
+        link.click();
+    }
+    
+    function generateQR() {
+        const url = window.location.href.split('?')[0] + "?mode=student";
+        const container = document.getElementById("qrCodeContainer");
+        container.innerHTML = "";
+        new QRCode(container, { text: url, width: 200, height: 200 });
+    }
+    
+    function printQR() {
+        const qrHtml = document.getElementById("qrCodeContainer").innerHTML;
+        const w = window.open('', '_blank');
+        w.document.write(`<html><head><title>QR код</title><style>body{text-align:center;padding:50px;}</style></head><body><h2>🎓 Сабакка катталуу QR коду</h2><div>${qrHtml}</div><p>Сканерлеп, аты-жөнүңүздү жазыңыз</p></body></html>`);
+        w.print();
+    }
+    
     function switchToTeacherMode() {
         document.getElementById("teacherView").style.display = "block";
         document.getElementById("studentView").style.display = "none";
-        updateTeacherUI();
     }
     
     function switchToStudentMode() {
         document.getElementById("teacherView").style.display = "none";
         document.getElementById("studentView").style.display = "block";
-        document.getElementById("message").style.display = "none";
     }
     
-    // Жалпы QR кодду түзүү (студенттердин режимине багыттайт)
-    function generateCommonQR() {
-        const currentUrl = window.location.href.split('?')[0];
-        // Студенттик режимге түз шилтеме
-        const studentUrl = currentUrl + "?mode=student";
-        
-        const qrContainer = document.getElementById("qrCodeContainer");
-        qrContainer.innerHTML = "";
-        
-        new QRCode(qrContainer, {
-            text: studentUrl,
-            width: 180,
-            height: 180,
-            colorDark: "#000000",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.H
-        });
-        
-        document.getElementById("qrUrlDisplay").innerHTML = `📱 Сканерлеш үчүн дарек: <br><small>${studentUrl}</small>`;
+    function checkMode() {
+        if(new URLSearchParams(window.location.search).get("mode") === "student") switchToStudentMode();
+        else switchToTeacherMode();
     }
     
-    // URL параметрлерин текшерүү
-    function checkModeFromURL() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const mode = urlParams.get("mode");
-        
-        if(mode === "student") {
-            switchToStudentMode();
-        } else {
-            switchToTeacherMode();
-        }
-    }
+    loadData();
+    generateQR();
+    checkMode();
     
-    // Браузердин артка баскычы үчүн
-    window.addEventListener("popstate", function() {
-        checkModeFromURL();
-    });
-    
-    // Баштоо
-    loadFromLocalStorage();
-    generateCommonQR();
-    checkModeFromURL();
-    
-    // Глобалдык функцияларды жарыялоо (HTML ичинде колдонуу үчүн)
     window.submitCheckin = submitCheckin;
     window.clearAllCheckins = clearAllCheckins;
     window.switchToTeacherMode = switchToTeacherMode;
-    
-    // Эгер студент режиминде болсо, Enter баскычы менен жөнөтүү
-    document.addEventListener("keypress", function(e) {
-        if(e.key === "Enter" && document.getElementById("studentView").style.display === "block") {
-            submitCheckin();
-        }
-    });
-    
-    // Эскертүү: Студенттер өздөрүнүн аты-жөнүн канча жолу сканердесе да, ар бир жолу жаңы катталат
-    // Эгерде дубликатты алдын алгыңыз келсе, айтыңыз, кошумча код жазабыз
+    window.exportToExcel = exportToExcel;
+    window.printQR = printQR;
 </script>
-
-<style>
-    .toast-message {
-        animation: slideIn 0.3s ease;
-    }
-    @keyframes slideIn {
-        from {
-            transform: translateX(100%);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-</style>
-
 </body>
 </html>

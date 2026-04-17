@@ -52,7 +52,7 @@
     </div>
     
     <div class="location-info" id="locationInfo">
-        ⚙️ Мектептин координаты коюла элек. "Мектептин ордун белгилөө" баскычын басыңыз.
+        ⚙️ Колледждин координаты коюла элек. "Колледждин ордун белгилөө" баскычын басыңыз.
     </div>
     
     <div class="stats">
@@ -70,10 +70,10 @@
         <div class="instruction">
             <h3>📖 Кантип колдонуу керек?</h3>
             <ul>
-                <li>📍 Биринчи "Мектептин ордун белгилөө" баскычын басыңыз</li>
+                <li>📍 Биринчи "Колледждин ордун белгилөө" баскычын басыңыз</li>
                 <li>✅ QR кодду басып чыгарып, эшикке илиңиз</li>
                 <li>📱 Студент сканерлегенде, анын орду текшерилет</li>
-                <li>🏫 Мектептин ичинде гана катталат</li>
+                <li>🏫 Колледждин ичинде гана катталат</li>
                 <li>📋 Келүүлөр автоматтык түрдө журналга түшөт</li>
             </ul>
         </div>
@@ -83,7 +83,7 @@
         <div class="log-header">
             <h2>📋 Келүү журналы</h2>
             <div>
-                <button class="location-btn" onclick="setSchoolLocation()">📍 Мектептин ордун белгилөө</button>
+                <button class="location-btn" onclick="setSchoolLocation()">📍 Колледждин ордун белгилөө</button>
                 <button class="export-btn" onclick="exportToExcel()">📊 Excelге чыгаруу</button>
                 <button class="clear-btn" onclick="clearAllCheckins()">🗑 Тазалоо</button>
             </div>
@@ -119,13 +119,13 @@
         const saved = localStorage.getItem("school_location");
         if(saved) {
             schoolLocation = JSON.parse(saved);
-            document.getElementById("locationInfo").innerHTML = `📍 Мектеп координаты: ${schoolLocation.lat.toFixed(6)}, ${schoolLocation.lng.toFixed(6)}<br>🏫 Радиус: 100 метр (мектептин ичинде гана катталат)`;
+            document.getElementById("locationInfo").innerHTML = `📍 Колледж координаты: ${schoolLocation.lat.toFixed(6)}, ${schoolLocation.lng.toFixed(6)}<br>🏫 Радиус: 100 метр (Колледждин ичинде гана катталат)`;
         } else {
-            document.getElementById("locationInfo").innerHTML = '⚠️ Мектептин орду белгилене элек. "Мектептин ордун белгилөө" баскычын басыңыз.';
+            document.getElementById("locationInfo").innerHTML = '⚠️ Колледждин орду белгилене элек. "Колледждин ордун белгилөө" баскычын басыңыз.';
         }
     }
     
-    // Мектептин ордун белгилөө (учурдагы ордуңузду мектеп катары коюңуз)
+    // Колледждин ордун белгилөө (учурдагы ордуңузду мектеп катары коюңуз)
     function setSchoolLocation() {
         if(navigator.geolocation) {
             document.getElementById("locationInfo").innerHTML = "📍 Учурдагы ордуңуз алынууда...";
@@ -138,7 +138,7 @@
                     };
                     localStorage.setItem("school_location", JSON.stringify(schoolLocation));
                     loadSchoolLocation();
-                    alert("✅ Мектептин орду белгиленди!\nСтуденттер ушул жердин 100 метринин ичинде гана каттала алат.");
+                    alert("✅ Колледждин орду белгиленди!\nСтуденттер ушул жердин 100 метринин ичинде гана каттала алат.");
                 },
                 (error) => {
                     alert("❌ Ордуңузду аныктоо мүмкүн болбоду. GPS күйгүзүңүз.");
@@ -224,7 +224,7 @@
             }
             
             if(!schoolLocation) {
-                resolve({ success: false, message: "Мектептин орду белгилене элек. Мугалимге кайрылыңыз!" });
+                resolve({ success: false, message: "Колледждин орду белгилене элек. Мугалимге кайрылыңыз!" });
                 return;
             }
             
@@ -247,7 +247,7 @@
                         updateUI();
                         resolve({ success: true, message: `${fullName}, сабакка кошулдуңуз! ✅ (Мектеп ичинде)` });
                     } else {
-                        resolve({ success: false, message: "❌ Сиз мектептин аймагында эмессиз! Мектепке келип, кайра сканерлеңиз." });
+                        resolve({ success: false, message: "❌ Сиз Колледждин аймагында эмессиз! Колледжге келип, кайра сканерлеңиз." });
                     }
                 },
                 (error) => {
@@ -292,7 +292,7 @@
         if(checkinsList.length === 0) { alert("Келүү журналы бош!"); return; }
         let csv = "№,Студенттин аты-жөнү,Келген убактысы,Орду\n";
         checkinsList.forEach((item, index) => {
-            csv += `${index + 1},"${item.fullName}","${item.time}","${item.location || "Мектеп ичинде"}"\n`;
+            csv += `${index + 1},"${item.fullName}","${item.time}","${item.location || "Колледж ичинде"}"\n`;
         });
         const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
         const link = document.createElement("a");
@@ -333,10 +333,10 @@
                     if(schoolLocation) {
                         const inside = isWithinSchool(pos.coords.latitude, pos.coords.longitude);
                         if(inside) {
-                            document.getElementById("locationStatus").innerHTML = "✅ Сиз мектептин аймагындасыз. Каттала аласыз!";
+                            document.getElementById("locationStatus").innerHTML = "✅ Сиз Колледждин аймагындасыз. Каттала аласыз!";
                             document.getElementById("locationStatus").style.background = "#d4edda";
                         } else {
-                            document.getElementById("locationStatus").innerHTML = "❌ Сиз мектептин аймагында эмессиз. Катталуу мүмкүн эмес!";
+                            document.getElementById("locationStatus").innerHTML = "❌ Сиз Колледждин аймагында эмессиз. Катталуу мүмкүн эмес!";
                             document.getElementById("locationStatus").style.background = "#f8d7da";
                         }
                     }
